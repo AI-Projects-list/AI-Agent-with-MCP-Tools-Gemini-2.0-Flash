@@ -8,21 +8,21 @@ from reportlab.lib.units import inch
 def create_sample_pdf():
     """Create a sample PDF file."""
     filename = "example.pdf"
-    
+
     # Create a canvas
     c = canvas.Canvas(filename, pagesize=letter)
     width, height = letter
-    
+
     # Page 1
     c.setFont("Helvetica-Bold", 16)
     c.drawString(1*inch, height - 1*inch, "Sample Business Report")
-    
+
     c.setFont("Helvetica", 12)
     c.drawString(1*inch, height - 1.5*inch, "Q4 2024 Sales Summary")
-    
+
     c.setFont("Helvetica", 10)
     y = height - 2*inch
-    
+
     content = [
         "This is a sample PDF document for testing the AI Agent.",
         "",
@@ -42,20 +42,20 @@ def create_sample_pdf():
         "2. Product B - $45,000",
         "3. Product C - $25,000",
     ]
-    
+
     for line in content:
         c.drawString(1*inch, y, line)
         y -= 0.25*inch
-    
+
     c.showPage()
-    
+
     # Page 2
     c.setFont("Helvetica-Bold", 14)
     c.drawString(1*inch, height - 1*inch, "Future Outlook")
-    
+
     c.setFont("Helvetica", 10)
     y = height - 1.5*inch
-    
+
     page2_content = [
         "Projected Growth for Q1 2025:",
         "",
@@ -70,11 +70,11 @@ def create_sample_pdf():
         "3. Supply chain optimization",
         "4. Technology infrastructure upgrade",
     ]
-    
+
     for line in page2_content:
         c.drawString(1*inch, y, line)
         y -= 0.25*inch
-    
+
     c.save()
     print(f"✓ Created sample PDF: {filename}")
 

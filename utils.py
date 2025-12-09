@@ -17,10 +17,10 @@ def ensure_directories():
         Path("outputs/charts"),
         Path("outputs/pdfs"),
     ]
-    
+
     for dir_path in dirs:
         dir_path.mkdir(parents=True, exist_ok=True)
-    
+
     print("✓ All directories created/verified")
 
 
@@ -33,19 +33,19 @@ def validate_env_file():
         "SMTP_USER",
         "SMTP_PASSWORD",
     ]
-    
+
     missing_vars = []
-    
+
     for var in required_vars:
         if not os.getenv(var):
             missing_vars.append(var)
-    
+
     if missing_vars:
         print("⚠ Warning: Missing environment variables:")
         for var in missing_vars:
             print(f"  - {var}")
         return False
-    
+
     print("✓ All environment variables configured")
     return True
 
@@ -82,20 +82,20 @@ def save_conversation_log(agent_history: List[Dict[str, str]], filename: str = "
     """Save conversation history to a file."""
     log_path = Path("outputs") / filename
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    
+
     with open(log_path, "w", encoding="utf-8") as f:
         json.dump(agent_history, f, indent=2, ensure_ascii=False)
-    
+
     print(f"✓ Conversation saved to {log_path}")
 
 
 if __name__ == "__main__":
     # Setup utilities
     print("Setting up AI Agent environment...\n")
-    
+
     ensure_directories()
     validate_env_file()
-    
+
     print("\nSample data available:")
     sample = create_sample_data()
     for key, data in sample.items():

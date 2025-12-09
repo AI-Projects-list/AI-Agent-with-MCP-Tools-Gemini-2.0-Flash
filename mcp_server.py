@@ -2,7 +2,6 @@
 MCP Server with Email, Chart, and PDF Tools
 """
 import asyncio
-import json
 import os
 from pathlib import Path
 from typing import Any, Dict, List
@@ -12,8 +11,6 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.application import MIMEApplication
 import matplotlib.pyplot as plt
 import seaborn as sns
-import pandas as pd
-import PyPDF2
 import pdfplumber
 from dotenv import load_dotenv
 from mcp.server import Server
@@ -126,7 +123,7 @@ async def list_tools() -> List[Tool]:
 @app.call_tool()
 async def call_tool(name: str, arguments: Any) -> List[TextContent]:
     """Handle tool calls."""
-    
+
     if name == "send_email":
         return await send_email_tool(arguments)
     elif name == "generate_chart":
@@ -146,22 +143,22 @@ async def send_email_tool(args: Dict[str, Any]) -> List[TextContent]:
         smtp_port = int(os.getenv("SMTP_PORT", "587"))
         email_address = os.getenv("SMTP_USER") or os.getenv("EMAIL_FROM")
         email_password = os.getenv("SMTP_PASSWORD")
-        
+
         if not email_address or not email_password:
             return [TextContent(
                 type="text",
                 text="Error: Email credentials not configured in .env file"
             )]
-        
+
         # Create message
         msg = MIMEMultipart()
         msg["From"] = email_address
         msg["To"] = args["to"]
         msg["Subject"] = args["subject"]
-        
+
         # Add body
         msg.attach(MIMEText(args["body"], "plain"))
-        
+
         # Add attachment if provided
         if "attachment_path" in args and args["attachment_path"]:
             attachment_path = Path(args["attachment_path"])
@@ -175,7 +172,7 @@ async def send_email_tool(args: Dict[str, Any]) -> List[TextContent]:
                         subtype = "octet-stream"
                     else:
                         subtype = "octet-stream"
-                    
+
                     attach = MIMEApplication(f.read(), _subtype=subtype)
                     attach.add_header(
                         "Content-Disposition",
@@ -188,18 +185,18 @@ async def send_email_tool(args: Dict[str, Any]) -> List[TextContent]:
                     type="text",
                     text=f"Error: Attachment file not found: {attachment_path}"
                 )]
-        
+
         # Send email
         with smtplib.SMTP(smtp_host, smtp_port) as server:
             server.starttls()
             server.login(email_address, email_password)
             server.send_message(msg)
-        
+
         return [TextContent(
             type="text",
             text=f"Email sent successfully to {args['to']}"
         )]
-        
+
     except Exception as e:
         return [TextContent(type="text", text=f"Error sending email: {str(e)}")]
 
@@ -211,42 +208,42 @@ async def generate_chart_tool(args: Dict[str, Any]) -> List[TextContent]:
         data = args["data"]
         title = args["title"]
         filename = args["filename"]
-        
+
         # Set style
         sns.set_style("whitegrid")
         plt.figure(figsize=(10, 6))
-        
+
         if chart_type == "bar":
             plt.bar(data["labels"], data["values"])
             plt.xlabel(data.get("xlabel", "Categories"))
             plt.ylabel(data.get("ylabel", "Values"))
-            
+
         elif chart_type == "line":
             plt.plot(data["labels"], data["values"], marker="o")
             plt.xlabel(data.get("xlabel", "X-axis"))
             plt.ylabel(data.get("ylabel", "Y-axis"))
-            
+
         elif chart_type == "pie":
             plt.pie(data["values"], labels=data["labels"], autopct="%1.1f%%")
-            
+
         elif chart_type == "scatter":
             plt.scatter(data["x"], data["y"])
             plt.xlabel(data.get("xlabel", "X-axis"))
             plt.ylabel(data.get("ylabel", "Y-axis"))
-        
+
         plt.title(title)
         plt.tight_layout()
-        
+
         # Save chart
         output_path = CHARTS_DIR / f"{filename}.png"
         plt.savefig(output_path, dpi=300, bbox_inches="tight")
         plt.close()
-        
+
         return [TextContent(
             type="text",
             text=f"Chart generated successfully: {output_path}"
         )]
-        
+
     except Exception as e:
         return [TextContent(type="text", text=f"Error generating chart: {str(e)}")]
 
@@ -257,13 +254,13 @@ async def read_pdf_tool(args: Dict[str, Any]) -> List[TextContent]:
         pdf_path = Path(args["pdf_path"])
         if not pdf_path.exists():
             return [TextContent(type="text", text=f"Error: PDF file not found: {pdf_path}")]
-        
+
         pages_spec = args.get("pages", "all")
         text_content = []
-        
+
         with pdfplumber.open(pdf_path) as pdf:
             total_pages = len(pdf.pages)
-            
+
             if pages_spec == "all":
                 pages_to_extract = range(total_pages)
             else:
@@ -273,20 +270,20 @@ async def read_pdf_tool(args: Dict[str, Any]) -> List[TextContent]:
                     pages_to_extract = range(int(start) - 1, int(end))
                 else:
                     pages_to_extract = [int(pages_spec) - 1]
-            
+
             for page_num in pages_to_extract:
                 if 0 <= page_num < total_pages:
                     page = pdf.pages[page_num]
                     text = page.extract_text()
                     text_content.append(f"--- Page {page_num + 1} ---\n{text}\n")
-        
+
         full_text = "\n".join(text_content)
-        
+
         return [TextContent(
             type="text",
             text=f"PDF Content Extracted ({len(text_content)} pages):\n\n{full_text}"
         )]
-        
+
     except Exception as e:
         return [TextContent(type="text", text=f"Error reading PDF: {str(e)}")]
 
@@ -297,25 +294,25 @@ async def create_dashboard_tool(args: Dict[str, Any]) -> List[TextContent]:
         charts = args["charts"]
         dashboard_title = args["dashboard_title"]
         filename = args["filename"]
-        
+
         num_charts = len(charts)
         cols = 2
         rows = (num_charts + 1) // 2
-        
+
         fig, axes = plt.subplots(rows, cols, figsize=(15, 5 * rows))
         fig.suptitle(dashboard_title, fontsize=16, fontweight="bold")
-        
+
         if num_charts == 1:
             axes = [axes]
         else:
             axes = axes.flatten()
-        
+
         for idx, chart_config in enumerate(charts):
             ax = axes[idx]
             chart_type = chart_config["chart_type"]
             data = chart_config["data"]
             title = chart_config["title"]
-            
+
             if chart_type == "bar":
                 ax.bar(data["labels"], data["values"])
             elif chart_type == "line":
@@ -324,25 +321,25 @@ async def create_dashboard_tool(args: Dict[str, Any]) -> List[TextContent]:
                 ax.pie(data["values"], labels=data["labels"], autopct="%1.1f%%")
             elif chart_type == "scatter":
                 ax.scatter(data["x"], data["y"])
-            
+
             ax.set_title(title)
-        
+
         # Hide unused subplots
         for idx in range(num_charts, len(axes)):
             axes[idx].axis("off")
-        
+
         plt.tight_layout()
-        
+
         # Save dashboard
         output_path = CHARTS_DIR / f"{filename}.png"
         plt.savefig(output_path, dpi=300, bbox_inches="tight")
         plt.close()
-        
+
         return [TextContent(
             type="text",
             text=f"Dashboard created successfully: {output_path}"
         )]
-        
+
     except Exception as e:
         return [TextContent(type="text", text=f"Error creating dashboard: {str(e)}")]
 
@@ -350,7 +347,7 @@ async def create_dashboard_tool(args: Dict[str, Any]) -> List[TextContent]:
 async def main():
     """Run the MCP server."""
     from mcp.server.stdio import stdio_server
-    
+
     async with stdio_server() as (read_stream, write_stream):
         await app.run(
             read_stream,
